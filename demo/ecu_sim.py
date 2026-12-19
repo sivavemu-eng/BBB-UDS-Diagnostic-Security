@@ -241,6 +241,14 @@ def serve(ecu: Ecu, host: str, port: int, ssl_ctx=None):
 
 def handle_connection(ecu: Ecu, conn: socket.socket):
     tester_addr = 0x0E80
+    # A new transport connection is a new diagnostic session: drop any prior
+    # SecurityAccess unlock and 0x29 authentication so state never leaks across
+    # sessions (otherwise a later tester inherits an earlier one's privileges).
+    ecu.unlocked = False
+    ecu.pending_seed = None
+    if ecu.auth is not None:
+        ecu.auth.authenticated = False
+        ecu.auth.challenge = None
     while True:
         msg = recv_doip(conn)
         if msg is None:
